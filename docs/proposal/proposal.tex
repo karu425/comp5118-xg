@@ -1,0 +1,164 @@
+\documentclass[sigconf,nonacm]{acmart}
+
+% Course proposal: retain ACM's sigconf fonts, margins, and two-column layout.
+% Checked against the course site and Sports Analytics Program, Sections 2, 4, 9.
+% No experimental results exist yet. Affiliations were not supplied.
+% Overleaf: upload this file, select it as the main document, and use pdfLaTeX.
+\settopmatter{printacmref=false,printfolios=true}
+\setcopyright{none}
+
+\title{An Open, Calibrated xG Model with Simple Passing Context}
+\subtitle{COMP 5118F Project Proposal}
+
+\author{Ethan Yang}
+\author{Shivam Khana}
+\renewcommand{\shortauthors}{Yang and Khana}
+
+\begin{document}
+
+\begin{abstract}
+We will build an expected goals (xG) model using StatsBomb Open Data.
+We will compare Logistic Regression and XGBoost before and after
+probability calibration, then evaluate them on a competition excluded
+from model development. We will also test whether pass height and a cross
+indicator improve predictions beyond the core shot features. Evaluation
+will use Brier score, log loss, and calibration curves, with StatsBomb's
+own xG values as a reference. We will release the trained models, code,
+and a report describing the results and limitations.
+\end{abstract}
+
+\keywords{expected goals, probability calibration, football analytics, gradient boosting}
+\maketitle
+
+\section{Stage 1 Selection and Objectives}
+We select Stage 1 \textbf{P2-a: An open, calibrated xG model}.
+We aim to meet its core exit criterion: a released model and report,
+with explicit calibration and evaluation on a held-out competition.
+We will compare our predictions with StatsBomb xG. Our additional
+experiment uses passing context; the course's optional 360 freeze-frame
+study is outside the planned scope.
+
+For a shot with features $x$ available at the time of the shot, we estimate
+$p(y=1\mid x)$, where $y=1$ denotes a goal. Our questions are:
+(1) Does XGBoost improve probability predictions over Logistic Regression?
+(2) Does explicit calibration benefit either model?
+(3) Does simple passing context add predictive value?
+(4) How do these results change on an unseen competition?
+The experiments will test these questions without assuming that XGBoost,
+calibration, or additional features will improve the results.
+
+\section{Data and Feature Design}
+We will use the official StatsBomb event JSON files~\cite{statsbomb}.
+The 2015/16 Premier League is our initial development selection; the
+2022 FIFA World Cup is a candidate external test set. We will check
+available seasons, shot counts, and field coverage before fixing the
+datasets. We may add development seasons if the initial data are too
+limited. Since the proposed test competition differs in both competition
+and year, we will discuss both differences when interpreting its results.
+
+The proposed main analysis includes non-penalty shots and excludes
+shootouts. We will retain blocked, saved, missed, and scored attempts.
+The binary label comes from shot outcome; StatsBomb xG is reserved for
+evaluation, not used as an input or training target.
+
+\textbf{Core features.} Distance to goal center, goal opening angle,
+body part, shot type, shot technique, first-time indicator, pressure
+indicator, and play pattern. Geometry will be computed consistently from
+the documented pitch coordinates. We will validate version-specific
+Boolean conventions and distinguish documented false values from
+unknown data.
+
+\textbf{Passing context.} We will add assist-pass height (ground, low, or
+high) and a cross indicator by linking \texttt{shot.key\_pass\_id} to its
+associated pass. Shots without a linked pass will be retained with a
+separate category for that case. Both feature sets will use the same shots.
+Goal-assist flags, shot endpoints, save outcomes, and shot duration will
+be excluded to avoid outcome leakage.
+
+\section{Models and Probability Calibration}
+We will use regularized Logistic Regression as the baseline, with
+standardized numeric features and encoded categorical features. XGBoost
+will allow nonlinear effects and interactions between features. We will
+tune a small set of hyperparameters using cross-validation within the
+training partition, keeping each match in one fold. Preprocessing will
+be fitted separately within each training fold.
+
+We will train each model with the core and extended feature sets, giving
+four base configurations. For each model using the extended features,
+we will fit a sigmoid/Platt calibrator on a separate calibration
+partition. It will learn a mapping from the model's scores to goal
+probabilities. We will compare raw and calibrated predictions for both
+models, since Logistic Regression may also need calibration.
+
+\section{Evaluation Protocol}
+We will split development matches into training, calibration, and
+internal test partitions, initially targeting 60/20/20 percent of matches.
+We will check that each partition contains enough goals for fitting and
+evaluation, and document any changes made before modeling. No match will
+span partitions. The external competition will be excluded from
+preprocessing fitting, tuning, feature selection, and calibration.
+We will fix the experimental settings before evaluating on either test set.
+
+Primary metrics are Brier score and log loss; ROC-AUC is supplementary.
+Reliability diagrams with per-bin sample counts will assess calibration.
+Because Brier score and log loss also reflect discrimination, reductions
+will not alone be interpreted as proof of improved calibration.
+We will compare core and extended features, then compare raw and
+calibrated predictions from the extended models. StatsBomb xG will be
+evaluated against observed goals on the same test shots, with any missing
+values reported. We do not know which matches StatsBomb used for
+training, so we cannot claim that its scores are out-of-sample.
+We will report paired match-bootstrap confidence intervals for metric
+differences where feasible. We will also record hardware and training
+and inference times; the project is an offline study.
+
+\section{Expected Exit Criteria and Deliverables}
+\label{sec:targets}
+To meet the model-and-report exit criterion, we will deliver:
+\begin{enumerate}
+  \item \textbf{Trained models:} Logistic Regression and
+  XGBoost trained on StatsBomb shots, with documented parameters,
+  feature definitions, filtering counts, and saved match-based splits.
+  \item \textbf{Explicit calibration:} separately fitted sigmoid
+  calibrators for both primary predictors, with before/after evaluation.
+  \item \textbf{Provider comparison:} internal and external
+  metrics, reliability diagrams, and a same-shot StatsBomb xG comparison,
+  explaining differences in available features and the unknown overlap
+  with StatsBomb's training data.
+  \item \textbf{Model and report release:} trained predictors,
+  preprocessing and calibrator artifacts with an inference example;
+  a public GitHub repository containing source, dependencies, seeds,
+  data and split manifests, feature-comparison results, and a report of
+  at least seven pages in ACM \texttt{sigconf} format. The report will
+  link to the repository.
+\end{enumerate}
+The README will explain how to obtain the official data and reproduce
+the experiments. We will record the source revision, competition,
+season, and match IDs. Raw data will remain outside the repository;
+processed tables will be generated locally. Published work will follow
+the source license, non-commercial restrictions, and StatsBomb's
+attribution and logo requirements.
+
+\section{Work Plan and Scope Control}
+Ethan Yang will lead data validation, feature extraction, and split
+generation. Shivam Khana will lead training, calibration, and evaluation.
+Both will check for data leakage and write the report. Our targets are:
+\textbf{November 1}, validated extraction and fixed splits;
+\textbf{November 15}, core and extended model experiments;
+\textbf{November 29}, calibration and a frozen evaluation protocol;
+\textbf{December 11}, final evaluation, figures, and reproducibility checks;
+\textbf{December 18}, model/code release and final report submission by
+11:59 PM. These dates are team milestones, except the course deadline.
+
+If time remains, we may add the time between the assist pass starting
+and the shot. This includes ball travel time. The core experiments and
+model release take priority over this optional feature.
+
+\begin{thebibliography}{1}
+\bibitem{statsbomb}
+StatsBomb. 2026. \emph{StatsBomb Open Data}.
+\url{https://github.com/statsbomb/open-data}. Accessed October 18, 2026.
+
+\end{thebibliography}
+
+\end{document}

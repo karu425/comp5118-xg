@@ -1,0 +1,47 @@
+# Local environments and credentials
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python build/test outputs
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Raw/derived data stay local; small manifests are versioned
+data/*
+!data/README.md
+!data/manifests/
+!data/processed/
+data/processed/*
+!data/processed/.gitkeep
+
+# Model files and generated experiment/document exports
+models/*
+!models/.gitkeep
+artifacts/
+results/runs/
+
+# LaTeX intermediate files
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+
+# Operating-system files
+.DS_Store
+Thumbs.db

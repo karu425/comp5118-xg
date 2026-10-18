@@ -17,17 +17,11 @@ dist/
 .coverage
 htmlcov/
 
-# Raw/derived data stay local; small manifests are versioned
-data/*
-!data/README.md
-!data/manifests/
-!data/processed/
-data/processed/*
-!data/processed/.gitkeep
+# Raw/derived data stay local
+data/
 
 # Model files and generated experiment/document exports
-models/*
-!models/.gitkeep
+models/
 artifacts/
 results/runs/
 

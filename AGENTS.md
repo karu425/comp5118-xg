@@ -21,5 +21,20 @@ Two-person COMP 5118F xG project. Read README.md and inspect the Git diff before
 ## Approval and handoff
 
 - Proceed with routine reversible work in scope. Existing user authorization counts; do not ask twice.
+
 - Get explicit authorization for raw-data changes, modifications to other checkouts, deletion/overwriting of shared results, shared-history rewrites, pushes/publication, paid resources, or substantial new downloads. Confirm material scope changes such as 360 processing or sequence models.
+
 - Summarize changes and checks briefly; update README.md when status or commands change. After proposal edits, rebuild the local Overleaf ZIP with `python3 scripts/package_proposal.py`. No separate progress log is needed.
+
+  
+
+## Git workflow
+
+- Check status and diff before editing or committing.
+- Update with `git pull --ff-only` only when the working tree is clean.
+- If histories diverge, inspect the changes; do not automatically reset,
+  rebase, or stash teammates' work.
+- Keep commits small and stage only files related to the current task.
+- Use short branches when working concurrently; Codex branches use `codex/`.
+- Never force-push or force-add ignored datasets, models, or credentials.
+- Push when the user requests it; existing authorization counts.

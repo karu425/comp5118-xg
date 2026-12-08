@@ -61,3 +61,16 @@ def test_logistic_model_training():
     assert len(probabilities) == 4
     assert np.all(probabilities >= 0)
     assert np.all(probabilities <= 1)
+
+
+def test_logistic_regularization_parameter():
+    """Check that Logistic Regression uses the requested C value."""
+
+    model = build_logistic_model(
+        use_passing=True,
+        C=0.1,
+    )
+
+    classifier = model.named_steps["classifier"]
+
+    assert classifier.C == 0.1

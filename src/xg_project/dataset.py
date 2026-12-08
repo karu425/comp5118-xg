@@ -69,6 +69,11 @@ CORE_FEATURES = [
 PASSING_FEATURES = [
     "pass_height",
     "pass_cross",
+    "pass_cutback",
+    "pass_through_ball",
+    "pass_end_x",
+    "pass_end_y",
+    "pass_to_shot_seconds",
 ]
 
 FREEZE_FRAME_FEATURES = [

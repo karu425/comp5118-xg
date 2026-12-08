@@ -190,6 +190,21 @@ def count_defenders_in_shooting_lane(
     return count
 
 
+def timestamp_to_seconds(timestamp):
+    """Convert a StatsBomb timestamp into seconds."""
+
+    if timestamp is None:
+        return None
+
+    hours, minutes, seconds = timestamp.split(":")
+
+    return (
+        int(hours) * 3600
+        + int(minutes) * 60
+        + float(seconds)
+    )
+
+
 def extract_shots(event_file):
     """Extract basic shot records from one StatsBomb event file."""
 
@@ -239,13 +254,66 @@ def extract_shots(event_file):
         key_pass_id = shot.get("key_pass_id")
         pass_event = pass_lookup.get(key_pass_id)
 
+        
         if pass_event is not None:
             pass_data = pass_event.get("pass", {})
+
+            # Existing passing features.
             pass_height = pass_data.get("height", {}).get("name")
             pass_cross = pass_data.get("cross", False)
+
+            # New passing features.
+            pass_cutback = pass_data.get("cut_back", False)
+            pass_through_ball = pass_data.get("through_ball", False)
+
+            end_location = pass_data.get("end_location")
+
+            if end_location and len(end_location) >= 2:
+                pass_end_x, pass_end_y = end_location[:2]
+            else:
+                pass_end_x = None
+                pass_end_y = None
+
+            # Calculate time from pass completion to shot.
+            pass_time = timestamp_to_seconds(
+                pass_event.get("timestamp")
+            )
+
+            shot_time = timestamp_to_seconds(
+                event.get("timestamp")
+            )
+
+            duration = pass_event.get("duration")
+
+            pass_to_shot_seconds = None
+
+            if (
+                pass_time is not None
+                and shot_time is not None
+                and duration is not None
+                and pass_event.get("period") == event.get("period")
+            ):
+                elapsed = shot_time - (pass_time + duration)
+                
+                # Allow small timestamp/duration inconsistencies.
+                TIMING_TOLERANCE = 0.1
+
+                if elapsed >= 0:
+                    pass_to_shot_seconds = elapsed
+                elif elapsed >= -TIMING_TOLERANCE:
+                    pass_to_shot_seconds = 0.0
+                else:
+                    pass_to_shot_seconds = None
+
+
         else:
             pass_height = None
             pass_cross = None
+            pass_cutback = None
+            pass_through_ball = None
+            pass_end_x = None
+            pass_end_y = None
+            pass_to_shot_seconds = None
 
 
         shots.append({
@@ -263,6 +331,11 @@ def extract_shots(event_file):
             "key_pass_id": key_pass_id,
             "pass_height": pass_height,
             "pass_cross": pass_cross,
+            "pass_cutback": pass_cutback,
+            "pass_through_ball": pass_through_ball,
+            "pass_end_x": pass_end_x,
+            "pass_end_y": pass_end_y,
+            "pass_to_shot_seconds": pass_to_shot_seconds,
             "has_freeze_frame": bool(freeze_frame),
             "nearest_defender_distance": nearest_defender_distance,
             "nearby_defenders": nearby_defenders,

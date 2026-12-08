@@ -1,0 +1,63 @@
+
+import numpy as np
+import pandas as pd
+
+from xg_project.logistic_model import build_logistic_model
+
+
+def test_logistic_model_training():
+    """Train a basic model and check its probabilities."""
+
+    data = pd.DataFrame([
+        {
+            "distance": 5.0,
+            "angle": 60.0,
+            "body_part": "Right Foot",
+            "shot_type": "Open Play",
+            "technique": "Normal",
+            "play_pattern": "Regular Play",
+            "first_time": False,
+            "under_pressure": False,
+        },
+        {
+            "distance": 30.0,
+            "angle": 10.0,
+            "body_part": "Left Foot",
+            "shot_type": "Open Play",
+            "technique": "Normal",
+            "play_pattern": "Regular Play",
+            "first_time": True,
+            "under_pressure": True,
+        },
+        {
+            "distance": 8.0,
+            "angle": 48.0,
+            "body_part": "Head",
+            "shot_type": "Open Play",
+            "technique": "Normal",
+            "play_pattern": "From Corner",
+            "first_time": False,
+            "under_pressure": False,
+        },
+        {
+            "distance": 26.0,
+            "angle": 13.0,
+            "body_part": "Right Foot",
+            "shot_type": "Open Play",
+            "technique": "Normal",
+            "play_pattern": "From Corner",
+            "first_time": False,
+            "under_pressure": True,
+        },
+    ])
+
+    labels = [1, 0, 1, 0]
+
+    model = build_logistic_model()
+    model.fit(data, labels)
+
+    probabilities = model.predict_proba(data)[:, 1]
+
+    assert len(probabilities) == 4
+    assert np.all(probabilities >= 0)
+    assert np.all(probabilities <= 1)

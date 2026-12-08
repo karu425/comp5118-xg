@@ -58,14 +58,29 @@ Angles are measured in degrees.
 
 ### Passing Context
 
-- pass_height: Height of the linked key pass
-- pass_cross: Whether the linked key pass was a cross
+Passing context is extracted from the pass referenced by
+`shot.key_pass_id`.
 
-Passing context is obtained using shot.key_pass_id.
+Features:
+
+- `pass_height`: Height of the linked pass.
+- `pass_cross`: Whether the pass was a cross.
+- `pass_cutback`: Whether the pass was a cutback.
+- `pass_through_ball`: Whether the pass was a through ball.
+- `pass_end_x`: X coordinate where the pass ended.
+- `pass_end_y`: Y coordinate where the pass ended.
+- `pass_to_shot_seconds`: Time between pass completion and
+  the shot, calculated as:
+
+  shot timestamp - (pass timestamp + pass duration)
+
+The time difference is calculated only when both events
+belong to the same match period and the result is nonnegative.
 
 If no matching pass exists, passing-context fields are missing.
 
-For linked passes, absent cross flags are treated as False.
+For linked passes, absent cross, cutback, and through-ball
+flags are interpreted as False.
 
 ### Freeze-Frame Features
 

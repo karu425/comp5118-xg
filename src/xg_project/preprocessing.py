@@ -90,3 +90,54 @@ def build_passing_preprocessor():
         ("numeric", numeric_pipeline, numeric_features),
         ("categorical", categorical_pipeline, categorical_features),
     ])
+
+
+def build_full_preprocessor():
+    """Preprocess core, passing, and freeze-frame features."""
+
+    numeric_features = [
+        "distance",
+        "angle",
+        "pass_end_x",
+        "pass_end_y",
+        "pass_to_shot_seconds",
+        "nearest_defender_distance",
+        "nearby_defenders",
+        "goalkeeper_distance",
+        "shooting_lane_defenders",
+    ]
+
+    categorical_features = [
+        "body_part",
+        "shot_type",
+        "technique",
+        "play_pattern",
+        "first_time",
+        "under_pressure",
+        "pass_height",
+        "pass_cross",
+        "pass_cutback",
+        "pass_through_ball",
+    ]
+
+    numeric_pipeline = Pipeline([
+        ("imputer", SimpleImputer(strategy="median")),
+        ("scaler", StandardScaler()),
+    ])
+
+    categorical_pipeline = Pipeline([
+        ("imputer", SimpleImputer(
+            strategy="constant",
+            fill_value="Missing"
+        )),
+        ("to_string", FunctionTransformer(
+            lambda x: x.astype(str)
+        )),
+        ("encoder", OneHotEncoder(handle_unknown="ignore")),
+    ])
+
+    return ColumnTransformer([
+        ("numeric", numeric_pipeline, numeric_features),
+        ("categorical", categorical_pipeline, categorical_features),
+    ])
+

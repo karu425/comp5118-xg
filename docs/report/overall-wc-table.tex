@@ -1,0 +1,23 @@
+\begin{tabular}{@{}lllrrr@{}}
+\toprule
+Model & Features & Cal. & Log loss & Brier & AUC \\
+\midrule
+LR & Core & Raw & 0.27962 & 0.08075 & 0.79293 \\
+LR & Core & Platt & 0.27936 & 0.08064 & 0.79293 \\
+LR & Core + pass & Raw & 0.27777 & 0.08003 & 0.79752 \\
+LR & Core + pass & Platt & 0.27724 & 0.07987 & 0.79752 \\
+LR & Core + frame & Raw & 0.27393 & 0.07932 & 0.80888 \\
+LR & Core + frame & Platt & 0.27332 & 0.07909 & 0.80888 \\
+LR & All features & Raw & 0.27349 & 0.07914 & 0.80902 \\
+LR & All features & Platt & 0.27332 & 0.07908 & 0.80902 \\
+XGB & Core & Raw & 0.28108 & 0.08123 & 0.79180 \\
+XGB & Core & Platt & 0.28384 & 0.08177 & 0.79180 \\
+XGB & Core + pass & Raw & 0.27984 & 0.08108 & 0.80029 \\
+XGB & Core + pass & Platt & 0.28092 & 0.08076 & 0.80029 \\
+XGB & Core + frame & Raw & 0.27694 & 0.07984 & 0.80003 \\
+XGB & Core + frame & Platt & 0.28293 & 0.08163 & 0.80003 \\
+XGB & All features & Raw & 0.27485 & 0.07920 & 0.80607 \\
+XGB & All features & Platt & 0.27733 & 0.07929 & 0.80607 \\
+StatsBomb & Provider & -- & 0.26650 & 0.07619 & 0.81478 \\
+\bottomrule
+\end{tabular}

@@ -74,8 +74,9 @@ Features:
 
   shot timestamp - (pass timestamp + pass duration)
 
-The time difference is calculated only when both events
-belong to the same match period and the result is nonnegative.
+Timing is computed only within the same period when both timestamps and
+pass duration are available. A negative result within 0.1 seconds of
+zero is recorded as zero. A larger negative result remains missing.
 
 If no matching pass exists, passing-context fields are missing.
 
@@ -160,6 +161,11 @@ Passing features:
 
 - pass_height
 - pass_cross
+- pass_cutback
+- pass_through_ball
+- pass_end_x
+- pass_end_y
+- pass_to_shot_seconds
 
 Freeze-frame features:
 

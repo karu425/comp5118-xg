@@ -1,29 +1,20 @@
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 
-from xg_project.preprocessing import (
-    build_core_preprocessor,
-    build_passing_preprocessor,
-    build_full_preprocessor,
-)
+from xg_project.dataset import FREEZE_FRAME_FEATURES
+from xg_project.preprocessing import build_preprocessor
 
 
 def build_logistic_model(
     use_passing=False,
     use_freeze_frame=False,
     C=1.0,
+    spatial_features=FREEZE_FRAME_FEATURES,
 ):
     """Create a configurable Logistic Regression xG model."""
 
-    if use_freeze_frame:
-        preprocessor = build_full_preprocessor()
-    elif use_passing:
-        preprocessor = build_passing_preprocessor()
-    else:
-        preprocessor = build_core_preprocessor()
-
     return Pipeline([
-        ("preprocessor", preprocessor),
+        ("preprocessor", build_preprocessor(use_passing, use_freeze_frame, spatial_features)),
         ("classifier", LogisticRegression(
             C=C,
             max_iter=2000,

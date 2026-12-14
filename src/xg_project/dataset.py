@@ -83,6 +83,11 @@ FREEZE_FRAME_FEATURES = [
     "shooting_lane_defenders",
 ]
 
+GOALPOST_FEATURES = [
+    "nearest_defender_distance", "nearby_defenders", "goalkeeper_depth",
+    "goalkeeper_lateral_offset", "goalpost_cone_defenders",
+]
+
 # Never include these as model inputs.
 EXCLUDED_FROM_FEATURES = [
     "shot_id",

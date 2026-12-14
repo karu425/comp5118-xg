@@ -2,142 +2,49 @@ from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
-from xg_project.dataset import (
-    CORE_FEATURES,
-    PASSING_FEATURES,
-)
 
-NUMERIC_FEATURES = [
-    "distance",
-    "angle",
-]
+from xg_project.dataset import CORE_FEATURES, FREEZE_FRAME_FEATURES, PASSING_FEATURES
 
-CATEGORICAL_FEATURES = [
-    "body_part",
-    "shot_type",
-    "technique",
-    "play_pattern",
-    "first_time",
-    "under_pressure",
-]
+
+CATEGORICAL_FEATURES = {
+    "body_part", "shot_type", "technique", "play_pattern", "first_time",
+    "under_pressure", "pass_height", "pass_cross", "pass_cutback", "pass_through_ball",
+}
+
+
+def normalize_categories(frame):
+    """Keep an absent key pass distinct from a linked pass with false flags."""
+    return frame.astype("string").fillna("Missing").astype(object)
+
+
+def build_preprocessor(use_passing=False, use_freeze_frame=False, spatial_features=FREEZE_FRAME_FEATURES):
+    features = list(CORE_FEATURES)
+    if use_passing:
+        features.extend(PASSING_FEATURES)
+    if use_freeze_frame:
+        features.extend(spatial_features)
+
+    numeric = Pipeline([
+        ("imputer", SimpleImputer(strategy="median")),
+        ("scaler", StandardScaler()),
+    ])
+    categorical = Pipeline([
+        ("normalize", FunctionTransformer(normalize_categories)),
+        ("encoder", OneHotEncoder(handle_unknown="ignore")),
+    ])
+    return ColumnTransformer([
+        ("numeric", numeric, [f for f in features if f not in CATEGORICAL_FEATURES]),
+        ("categorical", categorical, [f for f in features if f in CATEGORICAL_FEATURES]),
+    ])
 
 
 def build_core_preprocessor():
-    """Build preprocessing for the core xG model."""
-
-    # Handle numerical features.
-    numeric_pipeline = Pipeline([
-        ("imputer", SimpleImputer(strategy="median")),
-        ("scaler", StandardScaler()),
-    ])
-
-    # Handle categorical features.
-    categorical_pipeline = Pipeline([
-        ("imputer", SimpleImputer(strategy="most_frequent")),
-        ("encoder", OneHotEncoder(handle_unknown="ignore")),
-    ])
-
-    # Combine both pipelines.
-    preprocessor = ColumnTransformer([
-        ("numeric", numeric_pipeline, NUMERIC_FEATURES),
-        ("categorical", categorical_pipeline, CATEGORICAL_FEATURES),
-    ])
-
-    return preprocessor
+    return build_preprocessor()
 
 
 def build_passing_preprocessor():
-    """Preprocessing for core shot features plus passing context."""
-
-    numeric_features = [
-        "distance",
-        "angle",
-        "pass_end_x",
-        "pass_end_y",
-        "pass_to_shot_seconds",
-    ]
-
-    categorical_features = [
-        "body_part",
-        "shot_type",
-        "technique",
-        "play_pattern",
-        "first_time",
-        "under_pressure",
-        "pass_height",
-        "pass_cross",
-        "pass_cutback",
-        "pass_through_ball",
-    ]
-
-    numeric_pipeline = Pipeline([
-        ("imputer", SimpleImputer(strategy="median")),
-        ("scaler", StandardScaler()),
-    ])
-
-    categorical_pipeline = Pipeline([
-        ("imputer", SimpleImputer(
-            strategy="constant",
-            fill_value="Missing"
-        )),
-        ("to_string", FunctionTransformer(
-            lambda x: x.astype(str)
-        )),
-        ("encoder", OneHotEncoder(handle_unknown="ignore")),
-    ])
-
-    return ColumnTransformer([
-        ("numeric", numeric_pipeline, numeric_features),
-        ("categorical", categorical_pipeline, categorical_features),
-    ])
+    return build_preprocessor(use_passing=True)
 
 
 def build_full_preprocessor():
-    """Preprocess core, passing, and freeze-frame features."""
-
-    numeric_features = [
-        "distance",
-        "angle",
-        "pass_end_x",
-        "pass_end_y",
-        "pass_to_shot_seconds",
-        "nearest_defender_distance",
-        "nearby_defenders",
-        "goalkeeper_distance",
-        "shooting_lane_defenders",
-    ]
-
-    categorical_features = [
-        "body_part",
-        "shot_type",
-        "technique",
-        "play_pattern",
-        "first_time",
-        "under_pressure",
-        "pass_height",
-        "pass_cross",
-        "pass_cutback",
-        "pass_through_ball",
-    ]
-
-    numeric_pipeline = Pipeline([
-        ("imputer", SimpleImputer(strategy="median")),
-        ("scaler", StandardScaler()),
-    ])
-
-    categorical_pipeline = Pipeline([
-        ("imputer", SimpleImputer(
-            strategy="constant",
-            fill_value="Missing"
-        )),
-        ("to_string", FunctionTransformer(
-            lambda x: x.astype(str)
-        )),
-        ("encoder", OneHotEncoder(handle_unknown="ignore")),
-    ])
-
-    return ColumnTransformer([
-        ("numeric", numeric_pipeline, numeric_features),
-        ("categorical", categorical_pipeline, categorical_features),
-    ])
-
+    return build_preprocessor(use_passing=True, use_freeze_frame=True)

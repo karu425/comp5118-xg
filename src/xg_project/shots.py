@@ -89,40 +89,39 @@ def count_nearby_defenders(x, y, freeze_frame, radius=10.0):
     return count
 
 
-def calculate_goalkeeper_distance(freeze_frame):
-    """Calculate opposing goalkeeper distance from goal center.
-
-    Returns None if the goalkeeper's position is unavailable.
-    """
-    if not freeze_frame:
-        return None
-
-    goal_x = 120.0
-    goal_y = 40.0
-
-    for player in freeze_frame:
-        # Only consider opposing players.
-        if player.get("teammate") is not False:
-            continue
-
-        position = player.get("position", {}).get("name")
-
-        if position != "Goalkeeper":
-            continue
-
-        location = player.get("location")
-
-        if not location or len(location) < 2:
-            continue
-
-        goalkeeper_x, goalkeeper_y = location[:2]
-
-        return math.hypot(
-            goal_x - goalkeeper_x,
-            goal_y - goalkeeper_y
-        )
-
+def goalkeeper_position(freeze_frame):
+    """Return the recorded opposing goalkeeper's position, if available."""
+    for player in freeze_frame or ():
+        if player.get("teammate") is False and player.get("position", {}).get("name") == "Goalkeeper":
+            location = player.get("location")
+            if location and len(location) >= 2:
+                return location[:2]
     return None
+
+
+def calculate_goalkeeper_distance(freeze_frame):
+    position = goalkeeper_position(freeze_frame)
+    return math.hypot(120 - position[0], 40 - position[1]) if position is not None else None
+
+
+def count_defenders_in_goalpost_cone(x, y, freeze_frame):
+    """Count recorded opponents in the triangle joining the shot and posts."""
+    if not freeze_frame or x >= 120:
+        return None
+    count = 0
+    for player in freeze_frame:
+        location = player.get("location")
+        if (player.get("teammate") is not False
+                or player.get("position", {}).get("name") == "Goalkeeper"
+                or not location or len(location) < 2):
+            continue
+        px, py = location[:2]
+        if x < px <= 120:
+            fraction = (px - x) / (120 - x)
+            low = y + fraction * (36 - y)
+            high = y + fraction * (44 - y)
+            count += low <= py <= high
+    return count
 
 
 def count_defenders_in_shooting_lane(
@@ -244,7 +243,10 @@ def extract_shots(event_file):
 
         nearby_defenders = count_nearby_defenders(x, y, freeze_frame)
 
-        goalkeeper_distance = calculate_goalkeeper_distance(freeze_frame)
+        keeper = goalkeeper_position(freeze_frame)
+        keeper_depth = 120 - keeper[0] if keeper is not None else None
+        keeper_offset = abs(keeper[1] - 40) if keeper is not None else None
+        goalkeeper_distance = math.hypot(keeper_depth, keeper_offset) if keeper is not None else None
 
         shooting_lane_defenders = count_defenders_in_shooting_lane(
             x, y, freeze_frame
@@ -254,7 +256,6 @@ def extract_shots(event_file):
         key_pass_id = shot.get("key_pass_id")
         pass_event = pass_lookup.get(key_pass_id)
 
-        
         if pass_event is not None:
             pass_data = pass_event.get("pass", {})
 
@@ -294,7 +295,7 @@ def extract_shots(event_file):
                 and pass_event.get("period") == event.get("period")
             ):
                 elapsed = shot_time - (pass_time + duration)
-                
+
                 # Allow small timestamp/duration inconsistencies.
                 TIMING_TOLERANCE = 0.1
 
@@ -341,7 +342,10 @@ def extract_shots(event_file):
             "nearby_defenders": nearby_defenders,
             "goalkeeper_distance": goalkeeper_distance,
             "shooting_lane_defenders": shooting_lane_defenders,
-    
+            "goalkeeper_depth": keeper_depth,
+            "goalkeeper_lateral_offset": keeper_offset,
+            "goalpost_cone_defenders": count_defenders_in_goalpost_cone(x, y, freeze_frame),
+
             "body_part": shot.get("body_part", {}).get("name"),
             "shot_type": shot.get("type", {}).get("name"),
             "technique": shot.get("technique", {}).get("name"),

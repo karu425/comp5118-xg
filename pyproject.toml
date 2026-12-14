@@ -5,10 +5,17 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "comp5118-xg"
 version = "0.1.0"
-description = "COMP 5118F xG prediction project (development scaffold)"
+description = "COMP 5118F xG prediction project"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "joblib>=1.4,<2",
+    "matplotlib>=3.9,<4",
+    "numpy>=1.26,<3",
+    "pandas>=2.2,<3",
+    "scikit-learn>=1.6,<1.9",
+    "xgboost>=2.1,<4",
+]
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<10"]

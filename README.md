@@ -1,8 +1,8 @@
 # COMP 5118F: xG prediction
 
-Ethan Yang and Shivam Khana — **P2-a: An open, calibrated xG model**.
+Ethan Yang and Shivam Khanna — **P2-a: An open, calibrated xG model**.
 
-[GitHub](https://github.com/karu425/comp5118-xg) (private) · [Proposal](docs/proposal/proposal.tex) · [Codex instructions](AGENTS.md)
+[GitHub repository](https://github.com/karu425/comp5118-xg) · [Final ACM report source](docs/report/report.tex) · [Results summary](results/modeling-v1.md) · [Data pipeline documentation](docs/data_pipeline.md)
 
 ## Status and plan
 
@@ -21,7 +21,7 @@ scripts/         Data export, experiments, and Overleaf packaging
 
 Create additional folders only when needed. There is no required task board or progress log.
 
-## Setup and data
+## Setup
 
 Use Python 3.11+ (macOS/Linux):
 
@@ -33,7 +33,26 @@ python -m pip install -e ".[dev]"
 
 This installs the modeling dependencies and pytest. XGBoost may also require the OpenMP runtime (`libomp`) on macOS.
 
-Keep [StatsBomb data](https://github.com/statsbomb/open-data) in a separate, read-only checkout and pass its path to the scripts. Do not commit raw/processed datasets, model binaries, or credentials. Record data revision, match/split IDs, seed, and parameters with results. Follow StatsBomb's license, attribution, and logo requirements.
+## Obtain StatsBomb Open Data
+
+The raw data is **not included in this repository**. Keep a separate [StatsBomb Open Data](https://github.com/statsbomb/open-data) Git checkout alongside `comp5118-xg`. The experiment uses this exact source revision:
+
+```text
+4b73468fc5b0f1950f9f66fada70ad3a4f9327cb
+```
+
+From the **parent directory** containing `comp5118-xg`, run:
+
+```bash
+git clone https://github.com/statsbomb/open-data.git statsbomb-data
+cd statsbomb-data
+git checkout 4b73468fc5b0f1950f9f66fada70ad3a4f9327cb
+cd ../comp5118-xg
+```
+
+The resulting StatsBomb data root is `../statsbomb-data/data`, containing `matches/` and `events/`. You may store the data elsewhere by changing the `--data-root` argument in the commands below.
+
+Please follow StatsBomb's data-use licence, attribution, and logo requirements when using or redistributing their data.
 
 ## Run the model comparison
 
@@ -42,8 +61,10 @@ Set the data root to the StatsBomb checkout's directory containing
 `4b73468fc5b0f1950f9f66fada70ad3a4f9327cb` to match the report. The export
 records the actual checkout revision and requires a fresh output directory.
 
+The paths below assume StatsBomb was cloned beside this repository as described above.
+
 ```sh
-python -m scripts.export_dataset --data-root "/path/to/open-data/data" --output-dir data/modeling-v1
+python -m scripts.export_dataset --data-root "../statsbomb-data/data" --output-dir data/modeling-v1
 python -m scripts.run_experiment --data-dir data/modeling-v1 --output-dir results/runs/modeling-v1
 python -m pytest -q
 ```
@@ -67,10 +88,12 @@ shots = pd.read_csv("data/modeling-v1/external_test.csv")
 xg = model.predict_proba(shots)[:, 1]
 ```
 
-## Proposal and collaboration
+## Report
 
-The [report draft](docs/report/report.tex) presents the four feature comparisons and the instructor feedback. To compile it locally, run `latexmk -pdf -outdir=../../artifacts/report report.tex` from `docs/report/`. For Overleaf, upload the report source, its table inputs, and the `figures/` directory. See the [modeling results](results/modeling-v1.md) for a shorter summary.
+The final ACM-format report is maintained in [`docs/report/report.tex`](docs/report/report.tex), with associated figures and table inputs in the report directory.
 
-Edit `docs/proposal/proposal.tex` in Codex or Overleaf. Run `python3 scripts/package_proposal.py` to rebuild `artifacts/overleaf/proposal-overleaf.zip`; upload it to Overleaf with pdfLaTeX. Generated exports stay local. The PDF in `artifacts/archive/` is an older version.
+To compile locally, from `docs/report/` run:
 
-Before editing, pull the latest changes and agree on who handles which files. After checking a change, commit and push it; saving a file alone does not update GitHub. Invite the teammate through GitHub Settings → Collaborators. The course requires public source code for final submission, so revisit visibility before handing it in.
+```bash
+latexmk -pdf -outdir=../../artifacts/report report.tex
+```

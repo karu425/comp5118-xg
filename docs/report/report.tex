@@ -7,25 +7,29 @@
 \title{An Open, Calibrated xG Model with Simple Passing Context}
 \subtitle{COMP 5118F Project Report}
 \author{Ethan Yang}
-\author{Shivam Khana}
-\renewcommand{\shortauthors}{Yang and Khana}
-
+\author{Shivam Khanna}
+\renewcommand{\shortauthors}{Yang and Khanna}
+s
 \begin{document}
+\raggedbottom
 
 \begin{abstract}
-We test whether a pass adds predictive information once an expected goals
-model has seen the shot freeze frame. We compare regularized logistic
-regression and XGBoost on 11,247 non-penalty shots from the 2015/16 Premier League
-and the 2022 FIFA World Cup. We tune on Premier League training matches, fit
-sigmoid calibration on separate matches, and evaluate on a Premier League
-holdout and the full World Cup. Adding passing features to a model with
-freeze-frame features lowered calibrated XGBoost log loss on the World Cup
-from 0.28293 to 0.27733. The paired match bootstrap interval for the change
-was $[-0.01046, -0.00060]$. The other three calibrated comparisons did not show
-a clear gain. With a cone between the goalposts and separate goalkeeper
-coordinates, the World Cup passing gain was smaller and its interval
-included zero. Platt scaling did not consistently improve test log loss.
-StatsBomb xG had the lowest observed log loss on both tests.
+We test whether additional information can be gained from passes when
+considering an xG (expected goals) model which has viewed a frozen frame of a
+shot. Comparisons are made between regularized logistic regression and XGBoost
+models using 11,247 non-penalty shots from Premier League (2015/16) and
+FIFA World Cup data. Models are trained using Premier League matches and
+then sigmoid calibrated using other matches. Testing is performed on both a
+Premier League and World Cup dataset. Including pass variables into models
+with frozen frame variables reduced the calibrated XGBoost World Cup log-loss
+to 0.27733 (from 0.28293). A paired bootstrap confidence interval for
+this difference was $[-0.01046, -0.00060]$. However, for the remaining three
+calibrated model comparisons, there was no obvious benefit. Using
+both a cone (spanning the goal posts) and goalkeeper positions as variables,
+the World Cup benefit from including pass variables was further reduced and 
+contained zero within its confidence interval. Platt scaling did not always
+help to reduce test log loss. StatsBomb’s xG produced the lowest measured
+log loss for both testing datasets.
 \end{abstract}
 
 \keywords{expected goals, probability calibration, football analytics, passing context}
@@ -34,48 +38,55 @@ StatsBomb xG had the lowest observed log loss on both tests.
 \section{Introduction}
 A cutback can reach a shooter who has room to turn. The shot freeze
 frame may already capture part of that advantage in the distance to
-the nearest defender. That overlap motivates our comparison. Both
-feature sets include shot geometry and the freeze frame. One also
-includes the pass that led to the shot.
+the nearest defender. We wish to compare how these two sets of information are used. Both contain data
+related to shots geometry and freeze-frames. Information about the preceding
+pass is also provided.
 
-We follow project option P2-a and estimate the probability that a particular
-non-penalty shot becomes a goal given information recorded by the time of
-the attempt. A probability forecast is useful when it can also be read as a
-frequency. Across many comparable shots assigned roughly 0.20 xG, we expect
-roughly one in five to score. A model can rank good chances above poor ones
-and still systematically assign probabilities that are too high or too low.
+We consider option P2-a for our project. Using data up to when a non-penalty
+shot is taken, we produce a prediction of the probability that this shot
+scores. Often such predictions can also be interpreted as estimates of
+proportions. For example, of a large number of similar shots (with xG ~
+0.20), we expect about 1 in 5 to score. Models can identify good quality
+shots (from amongst bad) yet consistently predict probabilities that are
+either higher or lower than appropriate.
 
-Our proposal compared logistic regression and XGBoost before and after
-calibration, with pass height and a cross flag as the extra feature set.
-After the proposal feedback, we added other properties of the linked pass
-and a separate family of features from shot freeze frames. This makes it
-possible to compare passing with and without spatial context. The main
-contrast in this report adds passing features to a model that already
-includes freeze-frame features. We also compare the two model families,
-measure the effect of sigmoid calibration, and test how the findings
-transfer to a competition held out in full. StatsBomb's xG provides a
-reference on the exact same shots.
+Both logistic regression and XGBoost models were considered (before and
+after calibrating) using pass height and a ‘cross’ indicator variable as
+additional inputs. Following receipt of comments on our proposal we further
+included additional characteristics relating to the associated pass, together
+with another group of variables derived from freeze-frames of shots. This
+allows both pass (with and without) contextual information to be analysed.
+Here we add pass related variables to a model which already incorporates
+freeze-frame variables. Both types of model are analysed together. We also
+assess the impact of applying sigmoid function calibration. Lastly, we
+evaluate whether results generalise well to an entirely different
+competition (not used in developing our models). StatsBomb’s xG analysis
+provides a benchmark for analysing exactly the same set of shots.
 
 \section{Data and partitions}
 \subsection{Why start with one season?}
-We use the StatsBomb Open Data event files~\cite{statsbomb}. The pinned
-revision contains 3,961 unique match IDs in its competition and season
-index. The development set is one full Premier League season. It gives us
-380 matches from a single league and period, with good coverage of the
-fields required for this experiment. A full schedule also keeps the
-development setup easy to describe without pooling competitions in
-proportion to whatever happens to be present in the archive. The remaining
-indexed matches are not interchangeable training rows. A larger study would
-need to check annotation and field coverage before combining them, as well
-as whether some teams or seasons dominate the sample.
+We access data events from \cite{statsbomb} the StatsBomb Open Data. The fixed version of
+these data includes 3,961 distinct match identifiers (IDs) across
+competitions and seasons. Our Premier League data corresponds to an entire
+Premier League season – providing 380 matches from one league during one
+period of time. Again, this ensures that our development data remains
+easy to define (without having to aggregate data from multiple
+competitions in proportion to their representation in the data archive).
+Other matches in the index cannot simply be used as alternative
+development data. For larger studies, care must be taken to assess both
+the annotations and range of fields covered by such additional matches,
+and to determine if particular teams or seasons predominate in the data
+sample (before merging them).
 
-We reserved all 64 matches of the 2022 FIFA World Cup for external
-evaluation. This tests whether a pipeline built in one setting transfers to
-another without adaptation. It couples two changes, from 2015/16 to 2022
-and from club league play to a national-team tournament. It cannot isolate
-which change accounts for any difference. The Premier League holdout shows
-how the same approach behaves on new matches within its development
-setting.
+For independent testing we set aside all 64 matches from the 2022 FIFA
+World Cup. This allows us to assess whether a processing pipeline can be
+successfully transferred between different situations (without modifying
+it). However, it makes it impossible to determine which of two key
+changes (from 2015/16 to 2022 and from playing in club leagues to
+representing national teams in a tournament) is responsible for causing
+any observed differences between settings. The Premier League separate data
+examines how well our common approach works with novel matches from the
+same season that were held out from model development.
 
 \subsection{Shot selection and match splits}
 We retain the attempts recorded as shots, including saved, blocked, missed,
@@ -114,28 +125,29 @@ Total & 444 & 11,247 & 1,066 \\
 \end{table}
 
 \subsection{Which shots have no linked pass?}
-We join \texttt{shot.key\_pass\_id} to a pass event in the same match.
-Recorded IDs resolve in this sample. There are 2,642 Premier League shots
-with no linked key pass (26.9\%) and 391 World Cup shots (27.3\%).
-Across the two competitions, those shots account for 287 goals. Removing
-them would change both the mix of attempts and the question the model
-answers.
+We connect \texttt{shot.key\_pass\_id} to a pass in the same game.
+There are 2,642 (26.9\%) and 391 (27.3\%) Premier League and World
+Cup shots respectively which do not have an associated key pass. Excluding
+these would alter both the set of shots analysed and the question that
+our model addresses.
 
-The provider's shot type identifies 401 direct free-kick shots and one
-direct corner shot without a link in the Premier League, and 46 direct
-free-kick shots and two direct corner shots in the World Cup. We used
-the prior event records to group the remaining shots. Our rebound rule
-looks for a same-team attempt recorded as saved, blocked, or hitting
-the post within three seconds. The dribble rule looks for a completed
-dribble by the shooter within five seconds. The search considers up
-to 30 prior events and stops at a same-team pass, a previous same-team
-shot, or a possession or period boundary. For the remaining attempts,
-we use the recorded free-kick, corner, or throw-in phase.
+The supplier recognises 401 (Premier League) and 46 (World Cup)
+direct free kicks (and one (Premier League) and two (World Cup) direct corner
+shots) without a connected pass. Remaining shots were categorised using
+historical event data. Our ‘rebound’ rule searches for a previous shot (within
+three seconds) by a player from the same team that was saved, blocked,
+hit the post or was saved onto the post. Our ‘dribble’ rule searches for
+completed dribbles (again by the shooting player) within five seconds.
+Up to 30 previous events within five seconds are searched for – ending when a same team
+pass, previous same team shot or possession/period boundary is found. For
 
-Table~\ref{tab:unlinked} gives the counts. The rebound and dribble rows
-are candidates identified in event logs. Video validation was outside
-this audit. We kept these categories out of the model inputs.
-
+any shots not identified by either of these rules we utilise the stored
+information relating to whether a free kick, corner or throw in was
+used.
+Numbers are given in Table~\ref{tab:unlinked}. Note that the rebound
+and dribble categories were recognised from event data (outside of
+video verification). These were not included in the variables supplied
+to our model.
 \begin{table}[t]
 \caption{Shots without a linked pass by mutually exclusive audit category.}
 \label{tab:unlinked}
@@ -154,84 +166,90 @@ Total & 2,642 & 391 \\
 \bottomrule
 \end{tabular}
 \end{table}
-
 \section{Feature sets}
-All four feature sets use the same shots. We use explicit lists of
-permitted columns so that the observed outcome, StatsBomb xG, player and
-team identifiers, shot endpoint, save attributes, shot duration, and
-goal-assist flags cannot enter the predictor. The event IDs are available
-for linking and checking the evaluation rows.
+The same set of shots is used across both models and all four feature sets. We specifically list
+columns which are allowed – to ensure that StatsBomb xG, players and teams,
+shot end position, saves and time on shot along with goal assists do not get
+included in the model. Event identifiers are provided to allow for
+association of events with those assessed.
 
 \paragraph{Core shot features.}
-The core set includes distance to goal center, opening angle between the
-goalposts, body part, shot type, shot technique, first-time status, play
-pattern, and pressure. We compute distance to $(120,40)$ and the angle
-subtended by the posts at $(120,36)$ and $(120,44)$. Distances use StatsBomb
-coordinate units and angles are in degrees. Shot technique and first-time
-status describe the attempt and remain in the core set in all comparisons.
+Basic variables include distance to goal centre, angle of view (between
+goal posts), body part used, shot type, shot method, whether it was a first time
+shot, play structure and under pressure. We calculate distance to (120,40)
+and the angle made by the goal posts at positions (120,36) and (120,44).
+Distances are measured in StatsBomb units. Shot method and first time
+information relates to the shot and is also always included in the basic
+variables when making comparisons.
 
 \paragraph{Freeze-frame features.}
-We use the freeze frame embedded in the shot event. The separate StatsBomb
-360 files are outside the experiment. We compute the nearest recorded
-opposing outfield player's distance, the count within ten coordinate units
-of the shooter, the opposing goalkeeper's distance to the goal center,
-and the count of opposing outfield players in a shooting lane.
-The lane includes players whose perpendicular distance to the line from the
-shot to the goal center is at most two units and whose projection lies
-between the shooter and the goal center. All eligible shots have a recorded
-freeze frame. Goalkeeper distance is unavailable for 13 Premier League
-shots, which are kept with the field missing.
-
-The fixed-width lane and the triangle between the shot and the goalposts
-count different defenders. Goalkeeper distance also combines depth and
-lateral displacement. We implemented the goalpost count and separate
-keeper depth and lateral offset and checked their coverage. The triangle
-was defined for 11,245 of 11,247 shots. Two locations at or beyond the
-goal line made the cone undefined. One training shot was recorded at
-$x=120.2$, just past the nominal boundary. We retained both shots.
-The primary scores use the original lane count and distance. We also
-refitted the models with the goalpost count and the two goalkeeper
-coordinates on the same shots and match splits.
+Within each shot we use the freeze-frame player coordinates. Separate 360 data files
+are not used in our analysis. For each shot we determine the distance to the closest
+recorded opponent outfield player, the number of opponent outfield players (within 10
+coordinate units) close to the shooter, distance of the opponent goalkeeper from the centre of the goal and the number of opponent
+outfield players who fall inside a shooting lane (defined below). All
+shots have a freeze-frame. For 13 shots in the Premier League we could
+not obtain goalkeeper distances – these shots were included in our analysis
+with goalkeeper distance marked as missing.
+A constant width lane from the shot to the goal centre and a triangle
+(between shot and goal posts) were used in separate runs to identify opponents.
+As noted above, goalkeeper distance combines the goalkeeper's depth from
+the goal line and absolute sideways offset from the goal centre at the
+time of the shot. We developed models using the goalpost triangle and
+individual goalkeeper depth and absolute sideways offset in place of
+the fixed-width lane and the original goalkeeper distance and assessed
+these. For 11,245 of 11,247 shots a triangle was successfully
+defined. On two occasions positions were at, or beyond, the goal line
+leading to an ill-defined cone. One training shot was recorded with x
+coordinate of 120.2 (slightly beyond the theoretical limit). Both of
+these shots were included in our analysis. Main results utilise the
+original lane definition. Models were also re-built using both goal post
+information and the two goalkeeper position features – again for the same
+shots and match splits.
 
 \paragraph{Passing features.}
-For a linked pass, the model receives pass height, cross, cutback,
-through-ball, the two pass-end coordinates, and the time from pass
-completion to the shot. The last quantity is shot time minus pass start
-time minus pass duration, evaluated within the same period. Small negative
-values within 0.1 seconds of zero are set to zero, and larger negative
-values remain missing. Pass endpoints are present for all 8,214 linked
-shots, and 32 linked shots have no usable interval. We use pass duration
-only for this pre-shot interval. The pass-end coordinates may partly
-repeat the location of a close-range first-time shot, so these results
-test the group of features together rather than the effect of any one
-coordinate or flag.
-
-When the pass exists, absent cross, cutback, and through-ball flags are
-treated as false. With no linked pass, those fields remain missing and
-receive their own categorical value during encoding. This distinction lets
-the passing model represent a shot without a pass separately from a shot
-after a linked pass of a different type. We use the core set, core plus
-passing, core plus freeze frame, and all three sets together.
+Pass height, cross, cutback and through ball information is provided
+alongside two coordinates (x,y) for the pass end point and the time between completion of
+the pass and taking of the shot. This final variable is obtained by subtracting both the pass commencement and pass duration times from the
+shot time – again during the same period. Small negative numbers (within
+0.1s of zero) are replaced with zero. Larger negative values are left
+blank. Pass end points are provided for all 8,214 associated shots. For
+32 associated shots however, there is no valid pass-to-shot interval.
+Pass duration is used only to calculate this pre-shot interval. Occasionally pass end points
+coincide with where a near shot (first time shot) was taken. Thus these
+analyses evaluate all the variables simultaneously rather than
+individually assessing the impact of each variable (coordinate and/or
+flag).
+If there is an associated pass then missing cross, cutback and through ball flags
+are assigned the value false. When there is no associated pass however,
+these variables stay blank and are allocated a separate category value
+(when encoded). This enables the passing model to recognise shots which
+have no linked key pass (separately) from shots following an
+associated pass (of another type). We analyse using: core variables,
+core+passing variables, core+freeze frame variables and all three
+combined.
 
 \section{Training, calibration, and evaluation}
 \subsection{Fitting the two model families}
-The logistic baseline is regularized and uses standardized numeric
-features and one-hot categories. The tree model is XGBoost~\cite{chen}.
-We use the same feature groups for both families. For each configuration,
-numeric missing values are filled with training medians. The training
-pipeline learns all preprocessing within each fit and uses a distinct level
-for missing categories. Categories unseen in training do not create new
-columns at test time. The tree input keeps zero values explicit after
-encoding.
+Numerical features are standardised for both models, and categorical features
+are one-hot encoded. A
+tree model (XGBoost~\cite{chen}) is used. Identical feature
+sets are used for both models. For each set, missing numerical data is
+replaced by median values from the training data. During training, all
+data preparation steps are learnt (separately for each model) and a
+separate category level is used to handle missing categories. Novel
+categories at test time are not used to generate additional columns. Zero
+entries are retained in the tree model following encoding.
 
-We tune by log loss in five stratified, match-grouped folds within the
-training partition. The logistic grid is
-$C\in\{0.01, 0.1, 1, 10, 100\}$. The XGBoost grid crosses maximum depth
-$\{2,3\}$ with tree count $\{100,200\}$ and holds learning rate at 0.05.
-Every configuration in a family uses the same grid and fold assignments.
-The selected configuration is refitted on all 228 training matches.
-Hyperparameters can differ across feature sets because the comparison
-measures the prediction pipeline obtained under the same tuning procedure.
+Parameter tuning is performed using log-loss on five (stratified and
+grouped by matches) splits of the training data. Logistic parameters take
+values $C\in\{0.01, 0.1, 1, 10, 100\}$. For XGBoost, maximum tree
+depth takes values in $\{2,3\}$ and number of trees takes values in
+$\{100,200\}$ (learning rate remains fixed at 0.05). All models in a
+family share parameter and split settings. The chosen model is then
+re-trained on all 228 training match data. Different hyper-parameters
+can be used for different feature sets as the evaluation compares models
+produced using identical parameter tuning processes.
 
 \subsection{Why a separate calibration set?}
 We keep each fitted model fixed and fit a two-parameter sigmoid to its
@@ -245,39 +263,40 @@ We do not fit separate calibrators for crosses, headers, or cutbacks, or
 claim a comparison with a more flexible isotonic calibrator.
 
 \subsection{Measures and uncertainty}
-The Brier score is the average squared error of the predicted probability
-against the binary outcome~\cite{brier}. Log loss averages the negative
-log probability assigned to the observed outcomes. It penalizes confident
-incorrect predictions more strongly. We also report area under the
-receiver operating characteristic curve (ROC-AUC) to describe ranking.
-Brier score and log loss reflect both calibration and discrimination, so we
-use reliability diagrams to inspect calibration directly. In each occupied
-probability bin, the horizontal position is mean predicted xG and the
-vertical position is the observed goal frequency. A bin with few attempts
-provides a noisy frequency estimate.
-
-For selected differences, we resample whole test matches with replacement
-2,000 times, preserving paired predictions for every shot in a sampled
-match. Percentile intervals describe variation across test matches with
-the fits held fixed. They do not include variation from fitting on a
-different development sample, and they are unadjusted across comparisons.
-StatsBomb probabilities are scored against the same observed goals, with
-one value for each of the 3,334 test shots. The provider's training overlap
-and complete inputs are unknown.
+The Brier score computes the average of the squares of differences between
+predicted and actual (binary) values (\cite{brier}). Log loss computes
+the average of negative logs of predicted probabilities for actual
+outcomes. More heavily weighted penalties are imposed for incorrect
+confident predictions. As above, we also compute ROC-AUC to assess how
+well models rank. Both Brier score and log loss measure aspects of model
+calibration and discrimination. To specifically examine calibration we
+construct reliability diagrams. For each non-empty probability bin, the
+x-coordinate represents average predicted xG and y-coordinate gives the
+observed goal rate. Bins with small numbers of attempts result in
+noisy estimates of observed goal rates.
+For some analyses we perform 2000 bootstrap resamples of entire test
+matches (keeping together predictions for all shots within each resampled
+match). Percentile ranges quantify variability across test matches (for
+fixed model fits). They do not account for variability due to models
+being fit using alternative development data. Statsbomb predicted
+probabilities are evaluated using the same set of observed goals. For
+each of the 3334 test shots there is one corresponding score. We do not
+know details of the training data used by Statsbomb nor their full model
+inputs.
 
 \section{Results}
 \subsection{Does passing help after accounting for freeze frames?}
-The calibrated logistic models are nearly tied when we add passing to the
-freeze-frame model. On the Premier League holdout the log-loss change is
-$+0.00005$ and on the World Cup it is about $+0.00001$. The corresponding
-match bootstrap intervals span zero (Table~\ref{tab:passing}). For calibrated
-XGBoost the Premier League difference also spans zero. On the World Cup,
-adding passing lowers log loss from 0.28293 to 0.27733, and lowers Brier
-score from 0.08163 to 0.07929. This is the one setting in which both
-intervals favor adding passing. For raw XGBoost on the World Cup the
-difference is smaller and its interval spans zero. The result is evidence
-for the calibrated model in this setting and leaves the typical gain across
-competitions uncertain.
+Adding passing to the freeze-frame model gives almost identical performance
+for the calibrated logistic models. On both the Premier League and World Cup, the log-loss increases
+by +0.00005 and +0.00001 respectively. Corresponding match level bootstrap
+confidence intervals include zero (Table~\ref{tab:passing}). For calibrated
+XGBoost the Premier League also shows that the difference includes zero.
+On the World Cup, adding passing reduces both log loss (from 0.28293) and
+Brier score (from 0.08163). Here both confidence intervals exclude zero,
+supporting an improvement from adding passing in this comparison. For raw XGBoost on the World Cup however, the
+difference is even smaller and again the interval includes zero. Thus there
+is support for adding passing for the calibrated model – but the usual
+benefit of doing so across competitions remains unclear.
 
 \begin{table*}[t]
 \caption{Adding passing features to the core plus freeze-frame model.
@@ -289,30 +308,31 @@ favors adding passing. Brackets are paired match-bootstrap 95\% intervals.}
 \end{table*}
 
 \subsection{How did the models and calibration compare?}
-Logistic regression with freeze-frame information gave the lowest log loss
-among our fitted models on both test sets. The raw model gave 0.26313 on
-the Premier League holdout and the calibrated model gave 0.27332 on the
-World Cup. These are observed rankings on these tests. They do not justify
-choosing a deployment configuration by looking at the test scores. The
-four feature sets and raw and calibrated scores are shown in
-Table~\ref{tab:all}.
-
-For the full feature sets, sigmoid calibration leaves the logistic model's
-two scores almost unchanged. It raises XGBoost log loss by about 0.0027
-on the Premier League holdout and 0.0025 on the World Cup. The paired
-intervals include zero in all four raw-versus-calibrated full-model
-comparisons. Calibration was an explicit part of the experiment, and these
-results support keeping raw predictions as a reference whenever a
-calibrator is evaluated. The World Cup XGBoost passing gain compares two
-calibrated models. It does not imply that calibrating the full XGBoost
-model helped relative to its own raw output.
-
-StatsBomb xG had the lowest observed log loss and Brier score on each test
-set. Its Premier League log loss was 0.26309, close to the best observed
-logistic score. At the World Cup its log loss was 0.26650, about 0.00681
-below the best observed logistic score. We use this as a same-shot
-reference and make no assumption that the provider was tested out of
-sample.
+Among the models we trained in the main experiment, logistic regression
+using freeze frame data produced the lowest log-loss for both test sets.
+Raw and calibrated logistic regression models scored
+0.26313 and 0.27332 respectively on the Premier League and World Cup
+holdouts. Again these are just observed results. They should not be used
+to decide which model (and associated calibration) to deploy. Results for
+the different feature subsets along with raw and calibrated outputs are
+shown in Table~\ref{tab:all}.
+With full feature sets, sigmoid calibration has little effect on logistic
+regression model raw and calibrated outputs. It increases the XGBoost log
+loss by approximately 0.0027 and 0.0025 on the Premier League and World
+Cup holdouts respectively. Zero is contained within the confidence
+intervals for all four raw versus calibrated comparisons for full models.
+As calibration was specifically included within our experimentation, these
+results back up the suggestion that raw model output should continue to be
+used as a baseline when assessing calibrators. Comparing two calibrated
+models is undertaken for the World Cup XGBoost passing gain – and this
+does not suggest that calibrating the full XGboost model was beneficial
+compared to its un-calibrated output.
+Statsbomb xG achieved the smallest observed log-loss for both test sets.
+Its Premier League log loss (0.26309) was very similar to the best
+logistic regression log-loss. For the World Cup, Statsbomb xG’s log-loss
+(0.26650) was some 0.00681 lower than the best logistic regression
+result. As above, we use this as a like-for-like point of comparison. We
+make no assumption that this model was assessed using out-of-sample data.
 
 \begin{figure*}[t]
 \centering
@@ -337,22 +357,17 @@ for logistic regression and XGBoost on the World Cup holdout.}
 \end{figure*}
 
 \subsection{Does passing help every shot type?}
-Table~\ref{tab:subgroups} compares mean predicted xG with actual goal
-frequency for shots following crosses, headers, and shots following
-cutbacks. The groups may overlap. This comparison uses the globally
-calibrated models in both feature sets so that subgroup sizes do not
-determine how the maps are fitted.
-
-On Premier League crosses, the mean predictions move closer to the
-13.55\% goal rate with passing in both model families. In the World Cup
-the same change moves both means farther below the observed 17.21\%.
-For example, calibrated XGBoost moves from 13.08\% to 12.12\%, even
-though its overall World Cup log loss improves when we add passing.
-This is why we report the subgroup check alongside the aggregate score.
-There are only five Premier League test goals and seven World Cup goals
-after cutbacks. The observed differences for those shots are descriptive.
-A good match between mean xG and goal rate would also establish only
-average agreement within a group, not the shape of its calibration curve.
+Below (Table~\ref{tab:subgroups}) we compare average model predicted
+xG values and observed goal proportions for shots resulting from crosses,
+headers and cut backs. Note that these groups can overlap. Each model is
+calibrated separately for each feature set using the full calibration set.
+No calibration function is fitted separately for these subgroups.
+For Premier League cross shots, adding passing brings average predicted
+values for both model types closer to the 13.55\% observed goal proportion. For World Cup data
+both averages are further displaced from the 17.21\% observed value. For
+example, calibrated XGBoost reduces its average prediction to 12.12\% from
+13.08\% – despite improved World Cup log loss with inclusion of passing.
+Hence we provide both the group analysis and overall evaluation metric. There are just five (Premier League) and seven (World Cup) test goals resulting from cut-backs. Observed differences reflect this limited data. Even if average predicted xG matched well with observed goals for these subgroups, this would only indicate generalised agreement – not the specific form of the calibration function for a particular group.
 
 \begin{table*}[t]
 \caption{Observed goal rate and mean xG by subgroup. The two columns for each
@@ -364,55 +379,60 @@ plus passing. Percentages refer to the shots in the row.}
 \end{table*}
 
 \section{Discussion}
-The freeze-frame comparison is useful because a pass can carry information
-already expressed by shot geometry and nearby defenders. A large
-improvement over a core model would not, by itself, establish extra value
-after positions are known. Our conditional comparison narrows that question
-and gives a mixed answer. The World Cup XGBoost gain is worth following up.
-The logistic results and the Premier League XGBoost result put a limit on
-how broadly we can interpret it. Because we add the passing variables as a
-group, the experiment does not tell us whether an individual flag, the end
-location, or the time interval is responsible.
-
-The World Cup comparison moves from 2015/16 club football to a 2022
-international tournament. We also rotated three 2015/16 leagues through
-the test while training and calibrating on the other two. Holding the
-season fixed removes the change in year, while differences in teams
-and leagues remain. Appendix~\ref{sec:sensitivity} gives those results
-separately from the World Cup test.
-
-Three measurement choices also limit the feature conclusions. The fixed-width
-lane and goalkeeper distance summarize only part of the spatial information.
-Linked passes are selected by the provider's event annotation, and the missing
-category includes more than one type of attacking sequence. Finally, the fixed
-probability bins leave relatively few observations at high xG
-(Figures~\ref{fig:pl} and~\ref{fig:wc}). The full results should be read with
-the bin counts, especially for the smaller external set. Video review could establish how often the rebound and dribble rules
-match the actual play.
+A pass can contain further information beyond that captured by position
+and close markers. Whilst a substantial improvement in a basic model would
+not (on its own) show whether passing provides additional value once player
+positions were known, our approach addresses this. Worth investigating is the benefit seen
+from adding passing to calibrated XGBoost under the original shooting lane
+definition on the World Cup test set. Both logistic
+and Premier League XGBoost analyses constrain how widely this benefit
+can be applied. As we include all passing related features together, our
+analysis cannot determine if specific aspects (such as a particular flag,
+destination and/or period), are driving any improvements.
+As well as analysing the World Cup data, we cycled three of the 2015/16
+leagues through our analysis (training and tuning using the remaining two).
+Constant season allows us to control for variation due to changing years
+and retain variations between teams and leagues. Results from these
+analyses are provided separately in Appendix~\ref{sec:sensitivity}.
+As noted above, there are several ways in which our analysis constrains
+what can be learnt about features. Firstly, both a constant width strip
+and distance to goal keeper only capture some of the positional detail.
+Secondly, whilst associated passes are identified by the supplier (during
+event labelling), there are multiple forms of attacking patterns not
+included in this analysis. Lastly, only a limited number of test shots
+fall into the pre-defined probability ranges at high xG values
+(Figures~\ref{fig:pl} and~\ref{fig:wc}). When reviewing
+our results, attention should be given to the numbers analysed in each
+probability range – particularly for the smaller external analysis. Video
+analysis could be used to assess how frequently the bounce-back and
+dribble rules corresponded with real match situations.
 
 \section{Reproduction and availability}
-The project repository is \url{https://github.com/karu425/comp5118-xg}.
-It contains the extraction and experiment commands. The run manifest
-records the data revision, competition and season IDs, exclusions, and
-exact match assignments. Experiment metadata records the selected
-hyperparameters, training grids, seeds, and software versions. The source
-event files are obtained separately from StatsBomb~\cite{statsbomb}. The
-local fitted pipelines contain preprocessing, the model, and its sigmoid
-calibrator. The example in the README loads a fitted pipeline and runs
-inference on an exported shot table. We verified that reloaded pipelines
-reproduce the saved test probabilities for the full logistic and XGBoost
-models.
+The system is \url{https://github.com/karu425/comp5118-xg}.
+Commands for extracting and analysing data are available. Information such as
+data version, competition and season details, along with ‘exact matches’ are
+stored in the run information. Experiment information includes hyper-parameters,
+training options, random number seeds and software versions. Separately, event
+information is downloaded from StatsBomb~\cite{statsbomb}. Local fitted
+pipelines contain the pre-processing, model and sigmoid function.
+As shown in the README, a fitted pipeline can then be used to perform
+analyses on exported shot information. We confirmed that pipelines can be
+successfully re-loaded and used to re-generate the stored predicted
+probabilities for both complete logistic and XGBoost models (for testing).
 
-We repeated the original experiment with timing enabled. Overall score tables and
-paired intervals were identical across the two runs. A later audit
-matched event labels and key-pass links to the exported shots, then
-recalculated Brier score and log loss for all 34 model and test-set
-pairs from saved predictions. The scores agreed to within $10^{-8}$. Table~\ref{tab:runtime}
-reports one timing run on an arm64 macOS machine with Python 3.11.4.
-Training times include fold fitting and final refitting. Inference
-times include preprocessing and prediction for 1,430 World Cup shots
-already in memory, and exclude file input and model loading.
-These measurements describe this offline workflow.
+We re-ran (with timings recorded) the original analysis. Both runs produced
+identical overall score information and paired bootstrap intervals. Later, we cross-referenced
+event and key pass information with exported shots. Using these
+cross-references, we re-computed Brier and log loss scores for all 34
+combinations of model or benchmark and test data set using previously stored
+predictions. Agreement was to
+within $10^{-8}$. Table~\ref{tab:runtime} shows timings (from one run)
+for an arm64 Mac computer using Python 3.11.4. Pipeline training times include
+both initial fold-based model fitting and subsequent final refitting. Pipeline
+inference timings include pre-processing and prediction of 1430 World Cup
+shots (already loaded into memory). They do not include times for reading in
+files and loading models. These represent timings for the described off-line
+analysis process.
 
 \begin{table}[H]
 \caption{Runtime from the repeat run. Training includes model selection and
@@ -423,20 +443,20 @@ refitting. Inference covers 1,430 shots.}
 \end{table}
 
 \section{Conclusion}
-The logistic model with shot freeze-frame features was competitive with
-the boosted model on both holdouts. The clearest improvement from passing
-appeared in calibrated XGBoost on the World Cup with the original spatial
-features. The interval included zero when we used the goalpost cone
-and separate goalkeeper coordinates. We did not see a consistent gain, and the subgroup results
-show that adding passes made the average xG on World Cup crosses less accurate
-even as XGBoost's overall score improved. Both findings belong in an
-assessment of the passing features.
+The logistic (with shot freeze frame) model was also competitive with the
+boosted model on both hold-outs. Best improvements from incorporating passes
+were observed for calibrated XGBoost (using original spatial information)
+on World Cup data. When using goalpost cone and individual
+goalkeeper coordinates, the World Cup log-loss interval for the passing
+gain in calibrated XGBoost included zero. Whilst we did not observe
+consistent benefits from including passes, sub-group analysis shows that
+incorporating pass information moved the average predicted xG further
+from the observed goal rate for World Cup shots following crosses –
+despite improving the overall log loss of calibrated XGBoost in the
+original spatial setup.
+Both these points should be considered in analysing the value of pass
+information.
 
-\begin{acks}
-Data source: \includegraphics[height=8pt]{statsbomb-logo} Open Data.
-\end{acks}
-
-\clearpage
 \appendix
 \section{Complete model and calibration results}
 Tables~\ref{tab:all} and~\ref{tab:wc-all} report all four feature
@@ -479,7 +499,6 @@ The setting is $C$ for LR and depth/tree count for XGB.}
 The cross-validation scores above were used for model fitting and
 are reported for reproduction. They are separate from both test scores.
 
-\clearpage
 \section{Reliability counts and rerunning the experiment}
 The bin counts show why a high-probability point can move noticeably
 from one test set to the other. Bins include the lower edge and exclude
@@ -513,18 +532,19 @@ run used pandas 2.3.3, NumPy 2.4.6, scikit-learn 1.8.0, and XGBoost
 3.2.0. The saved model bundle also records package versions and
 the exact feature lists.
 
-\clearpage
 \section{Sensitivity and fit diagnostics}
 \label{sec:sensitivity}
 \subsection{Goalpost geometry}
-We replaced goalkeeper distance and the fixed-width lane with goalkeeper
-depth, absolute lateral offset, and the goalpost cone count. The model
-kept the nearest-defender distance and nearby defender count. We reused
-the training grid, match splits, and calibration protocol. Table~\ref{tab:geometry}
-compares the effect of passing under both definitions. For calibrated
-XGBoost at the World Cup, the log-loss change went from $-0.00559$ with
-the lane to $-0.00209$ with the cone. The cone interval includes zero.
-That result limits how strongly we can generalize the original passing gain.
+Goalkeeper distance and constant width lane were replaced with goalkeeper
+depth, absolute side displacement and number of opposing outfield players
+inside the goalpost cone. Distance to nearest
+defender and number of close defenders were retained. Again we used the
+same training data partitions and tuning process. Table~\ref{tab:geometry}
+shows the impact of using each definition. For World Cup calibrated
+XGBoost models, the change in log loss from adding passing went from
+-0.00559 (lane) to -0.00209
+(cone). As the cone interval spans zero, this constrains our ability to
+generalise the initial pass benefit.
 
 \begin{table}[H]
 \caption{Change in log loss after adding passing to the spatial model.
@@ -536,40 +556,44 @@ passing.}
 \end{table}
 
 \subsection{Training versus held-out folds}
-On the original full feature set, logistic regression had a 0.00576 gap
-between the mean log loss on the fitted portions of the folds and the
-mean on their held-out matches. XGBoost had a 0.01442 gap at the
-selected setting. Increasing XGBoost depth from two to three and the
-number of trees from 100 to 200 lowered fit loss from 0.25290 to 0.22255
-but raised validation loss from 0.26732 to 0.26941. The more complex
-model fits the training matches better and generalizes worse. The
-selected logistic penalty lies inside its tested range. These comparisons
-give no clear evidence that either selected configuration needs more
-capacity within the grids we tested.
+Using the original complete feature set, logistic regression showed a 0.00576
+difference between average log loss on training data sections and average
+loss on separate validation matches. For XGBoost, the difference was
+larger (0.01442) for the chosen model. Further increasing XGBoost tree
+depth (to 3) and number of trees (to 200) reduced training losses
+(0.25290 → 0.22255), but increased validation losses (0.26732 →
+0.26941). Thus whilst the enhanced model provides a better fit to
+training matches, it performs less well when generalised to new matches.
 
+The chosen logistic regression regularisation value was within the
+examined values. Again there is no clear indication that additional model
+capacity would be beneficial for either chosen model (within the models
+tested).
 \newpage
 \subsection{Calibration and the choice of score}
-The sigmoid improved full-model logistic log loss slightly on the
-calibration matches. For the original full XGBoost model, it increased
-log loss on those same matches, from 0.25269 to 0.25654. This is not
-the usual pattern of a calibrator improving its fit sample and getting
-worse on held-out data. The implementation receives a decision score
-from logistic regression and a probability from XGBoost. A sigmoid
-applied to an existing probability cannot reproduce the identity map
-across the whole range. This difference in score scale is one reason
-to compare a sigmoid fitted to boosting margins in future work.
-Our independent tests compare the fitted sigmoid with the raw output.
-
+Application of a sigmoid function marginally improved logistic regression
+log loss for the complete model on our calibration matches. However, for
+the original fully specified XGBoost model it increased log loss on these
+matches – from 0.25269 to 0.25654. Here, the system takes a logistic regression
+decision ‘score’ for the logistic model and an XGBoost predicted probability
+for the XGBoost model. A sigmoid cannot
+be applied to existing XGBoost probabilities to mimic the identity
+function across all values. Differences such as this are important to
+consider for further work – for example, comparing a sigmoid fitted to raw
+boosting margins. Our separate analysis compares the calibrated
+sigmoid with the original outputs.
 \subsection{Same-season league rotation}
-We held out one full 2015/16 league at a time and split each of the
-other leagues 80/20 by match for model fitting and calibration.
-Regularization was tuned within training matches only. This check
-uses logistic regression and the goalpost geometry. No World Cup
-rows enter the rotation. Table~\ref{tab:rotation} gives the calibrated
-scores. Adding passing slightly lowered log loss in all three leagues,
-but all paired 95\% intervals included zero. The largest decrease was
-0.00090 in Serie A (interval $[-0.00193, +0.00012]$).
-
+At each stage we excluded one entire 2015/16 league to form a test
+set. Each remaining league was divided 80/20 (by match) for model training
+and calibration. Only training data was used to optimise regularisation.
+The rotation uses logistic regression and goalpost geometry. No World Cup
+data rows are used, and the held-out league is used only for testing.
+Calibrated scores are detailed in
+Table~\ref{tab:rotation}. Overall, augmenting the model with passing
+marginally improved log loss for all three leagues. However, for each
+league, zero was contained within the 95\% confidence interval for the
+difference. Most substantial improvement was seen for Serie A (reduction
+of 0.00090, with interval [-0.00193, +0.00012]).
 \begin{table}[H]
 \caption{Log loss on each held-out league. The first two models share the
 same core and goalpost features.}
